@@ -32,32 +32,30 @@ app.use(async (req, res, next) => {
  
 // ===================== Models =====================
 const Book = mongoose.model('Book', new mongoose.Schema({
-  title: String,
-  author: String,
-  price: Number,
-  category: String,
-  description: String,
-  cover: String,
+ title: { type: String, required: true },
+ author: String,
+ price: { type: Number, required: true },
+ category: String,
+ description: String,
+ cover: String,
 }));
  
 // ===================== Routes =====================
 app.get('/', (req, res) => {
-  res.json({ message: 'Mini Bookstore API is running' });
+ res.json({ message: 'Mini Bookstore API is running' });
 });
- 
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok' });
-});
- 
+
+// GET /api/books  or  /api/books?category=Novels
 app.get('/api/books', async (req, res) => {
-  try {
-    const books = await Book.find();
-    res.json(books);
-  } catch (err) {
-    res.status(500).json({ message: 'Server error' });
-  }
+ try {
+ const filter = {};
+ if (req.query.category) filter.category = String(req.query.category);
+ const books = await Book.find(filter).sort({ title: 1 });
+ res.json(books);
+ } catch (err) {
+ res.status(500).json({ message: 'Server error' });
+ }
 });
- 
 // ===================== Start =====================
 const PORT = process.env.PORT ? process.env.PORT : 3000;
 app.listen(PORT, () => {
