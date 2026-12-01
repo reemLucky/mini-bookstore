@@ -3,6 +3,8 @@ require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
  
 const app = express();
 app.use(cors());
@@ -39,6 +41,11 @@ const Book = mongoose.model('Book', new mongoose.Schema({
  description: String,
  cover: String,
 }));
+const User = mongoose.model('User', new mongoose.Schema({
+ name: { type: String, required: true },
+ email: { type: String, required: true, unique: true, lowercase: true },
+ password: { type: String, required: true }, // stored as a bcrypt hash
+}, { timestamps: true }));
  
 // ===================== Routes =====================
 app.get('/', (req, res) => {
@@ -52,6 +59,44 @@ app.get('/api/books', async (req, res) => {
  if (req.query.category) filter.category = String(req.query.category);
  const books = await Book.find(filter).sort({ title: 1 });
  res.json(books);
+ } catch (err) {
+ res.status(500).json({ message: 'Server error' });
+ }
+});
+// ===================== Auth =====================
+// POST /api/auth/register  { name, email, password }
+app.post('/api/auth/register', async (req, res) => {
+ try {
+ const { name, email, password } = req.body;
+ if (!name || !email || !password) {
+ return res.status(400).json({ message: 'Name, email and password are required' });
+ }
+ if (String(password).length < 6) {
+ return res.status(400).json({ message: 'Password must be at least 6 characters' });
+ }
+
+ const exists = await User.findOne({ email: String(email).toLowerCase() });
+ if (exists) return res.status(409).json({ message: 'Email already registered' });
+
+ const hashed = await bcrypt.hash(String(password), 10);
+ const user = await User.create({ name, email, password: hashed });
+
+ res.status(201).json({ id: user._id, name: user.name, email: user.email });
+ } catch (err) {
+ res.status(500).json({ message: 'Server error' });
+ }
+});
+// POST /api/auth/login  { email, password }  ->  { token, user }
+app.post('/api/auth/login', async (req, res) => {
+ try {
+ const { email, password } = req.body;
+ const user = await User.findOne({ email: String(email).toLowerCase() });
+
+ const ok = user && (await bcrypt.compare(String(password), user.password));
+ if (!ok) return res.status(401).json({ message: 'Invalid email or password' });
+
+ const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+ res.json({ token, user: { id: user._id, name: user.name, email: user.email } });
  } catch (err) {
  res.status(500).json({ message: 'Server error' });
  }
