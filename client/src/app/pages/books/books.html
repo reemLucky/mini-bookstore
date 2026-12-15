@@ -1,0 +1,17 @@
+<section>
+  <h1>Our Books</h1>
+ 
+  <div class="filters">
+    @for (c of categories; track c) {
+      <button [class.active]="selected === c" (click)="selectCategory(c)">{{ c }}</button>
+    }
+  </div>
+ 
+  <p>Selected category: <strong>{{ selected }}</strong></p>
+ 
+  @if (selected === 'All') {
+    <p>Showing all books.</p>
+  } @else {
+    <p>Showing only {{ selected }}.</p>
+  }
+</section>
