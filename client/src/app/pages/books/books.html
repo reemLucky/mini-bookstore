@@ -14,4 +14,10 @@
   } @else {
     <p>Showing only {{ selected }}.</p>
   }
+  <hr />
+<button (click)="addTestBook()">Add test book</button>
+<button (click)="cart.decrease('test1')">Remove one</button>
+<p>Items: {{ cart.count() }} — Total: {{ cart.total() }} AED</p>
+<button (click)="auth.saveLogin('fake-token', 'Hajar')">Fake login</button>
+
 </section>
