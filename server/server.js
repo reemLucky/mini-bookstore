@@ -166,7 +166,13 @@ app.get('/api/orders/my', requireAuth, async (req, res) => {
  }
 });
 // ===================== Start =====================
-const PORT = process.env.PORT ? process.env.PORT : 3000;
-app.listen(PORT, () => {
-  console.log('🚀 Server running on http://localhost:' + PORT);
-});
+// Locally we start the server ourselves; on Vercel it is started for us
+if (!process.env.VERCEL) {
+  const PORT = process.env.PORT ? process.env.PORT : 3000;
+  app.listen(PORT, () => {
+    console.log('🚀 Server running on http://localhost:' + PORT);
+  });
+}
+ 
+module.exports = app;
+
